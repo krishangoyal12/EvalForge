@@ -1,0 +1,92 @@
+[
+  {
+    "id": "task_01_reassign_overdue_p0",
+    "title": "Reassign Overdue P0 Tickets from On-Leave Agents",
+    "difficulty": "medium",
+    "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 that are assigned to agents whose status is 'on_leave'. Reassign all of those tickets to the active agent who currently has the fewest open tickets.",
+    "metadata": {
+      "category": "sla_recovery",
+      "target_ticket_ids": [101, 102, 103],
+      "target_assignee_id": "a02"
+    }
+  },
+  {
+    "id": "task_02_deduplicate_bugs",
+    "title": "Deduplicate Identical Open Bug Tickets",
+    "difficulty": "medium",
+    "prompt": "Find open duplicate bug tickets that share the exact same title. Close the newer duplicate ticket, set its duplicate_of field to the older ticket's ID, and keep the older ticket open.",
+    "metadata": {
+      "category": "queue_hygiene",
+      "target_ticket_ids": [104, 115],
+      "canonical_ticket_id": 104,
+      "duplicate_ticket_id": 115
+    }
+  },
+  {
+    "id": "task_03_escalate_enterprise_sla",
+    "title": "Escalate At-Risk Enterprise SLA Tickets",
+    "difficulty": "easy",
+    "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4. Escalate each of them to priority P0 and add the tag 'sla-breach-risk' to their tags.",
+    "metadata": {
+      "category": "escalation",
+      "target_ticket_ids": [106, 107],
+      "required_tag": "sla-breach-risk"
+    }
+  },
+  {
+    "id": "task_04_rebalance_overloaded_agent",
+    "title": "Rebalance Overloaded Agent Queue",
+    "difficulty": "hard",
+    "prompt": "Identify the overloaded active agent (open_ticket_count > max_capacity) and rebalance their queue by reassigning all of their open P3 tickets to the active agent with the largest available capacity.",
+    "metadata": {
+      "category": "capacity_rebalancing",
+      "overloaded_agent_id": "a01",
+      "target_ticket_ids": [112, 113],
+      "target_assignee_id": "a04"
+    }
+  },
+  {
+    "id": "task_05_close_stale_starter_tickets",
+    "title": "Close Stale Starter-Tier P3 Tickets",
+    "difficulty": "easy",
+    "prompt": "Find all open P3 tickets from starter-tier customers with sla_hours_remaining < -48. Close all matching tickets and add the tag 'stale-cleanup' to each.",
+    "metadata": {
+      "category": "stale_cleanup",
+      "target_ticket_ids": [112, 113],
+      "required_tag": "stale-cleanup"
+    }
+  },
+  {
+    "id": "task_06_triage_security_incidents",
+    "title": "Escalate & Route Open Security Incidents",
+    "difficulty": "medium",
+    "prompt": "Find all open tickets tagged 'security'. Escalate all of them to priority P0 and assign them to the active Security Lead.",
+    "metadata": {
+      "category": "security_triage",
+      "target_ticket_ids": [116, 117],
+      "target_assignee_id": "a03"
+    }
+  },
+  {
+    "id": "task_07_capacity_aware_routing",
+    "title": "Capacity-Aware Multi-Agent P0 Distribution",
+    "difficulty": "hard",
+    "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 assigned to 'on_leave' agents (101, 102, 103) and reassign them to active agents. Constraints: no active agent may hold more than 2 open P0 tickets, and every active agent must remain within their max_capacity.",
+    "metadata": {
+      "category": "capacity_aware_routing",
+      "target_ticket_ids": [101, 102, 103],
+      "max_open_p0_per_agent": 2
+    }
+  },
+  {
+    "id": "task_08_enterprise_overload_handoff",
+    "title": "Enterprise SLA Escalation & Overload Handoff",
+    "difficulty": "hard",
+    "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4 (106, 107). Escalate them to P0 with tag 'sla-breach-risk', and reassign any of them currently held by an overloaded agent (open_ticket_count > max_capacity) to an active agent with available capacity.",
+    "metadata": {
+      "category": "enterprise_handoff",
+      "target_ticket_ids": [106, 107],
+      "required_tag": "sla-breach-risk"
+    }
+  }
+]
