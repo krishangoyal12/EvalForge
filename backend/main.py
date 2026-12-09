@@ -111,6 +111,17 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+def root() -> dict[str, Any]:
+    return {
+        "service": "EvalForge Support Environment API",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+        "endpoints": ["/agents", "/tickets", "/stats", "/results", "/runs", "/eval/run", "/env/reset"],
+    }
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
