@@ -76,6 +76,24 @@ const DIFFICULTY_STYLES: Record<string, string> = {
   hard: "border-rose-500/30 bg-rose-500/10 text-rose-300",
 };
 
+function formatIst(iso: string | null | undefined): string {
+  if (!iso) return "n/a";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return (
+    new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+    }).format(date) + " IST"
+  );
+}
+
 export default function DashboardPage() {
   const [report, setReport] = useState<RunReport | null>(null);
   const [runs, setRuns] = useState<ArchivedRun[]>([]);
@@ -86,6 +104,8 @@ export default function DashboardPage() {
   const [resetting, setResetting] = useState<boolean>(false);
   const [lastResetMs, setLastResetMs] = useState<number | null>(null);
   const [evalRunning, setEvalRunning] = useState<boolean>(false);
+  const [evalElapsedSec, setEvalElapsedSec] = useState<number>(0);
+  const [activeRunMeta, setActiveRunMeta] = useState<{ mode: string; model: string } | null>(null);
 
   const fetchRuns = useCallback(async () => {
     try {
@@ -152,7 +172,31 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchResults();
     fetchRuns();
+    // Check if an evaluation is already running on initial load
+    fetch("/api/eval/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((status) => {
+        if (status?.running) {
+          setEvalRunning(true);
+          setActiveRunMeta({
+            mode: status.mode ?? "live",
+            model: status.model ?? "default",
+          });
+        }
+      })
+      .catch(() => {});
   }, [fetchResults, fetchRuns]);
+
+  useEffect(() => {
+    if (!evalRunning) {
+      setEvalElapsedSec(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setEvalElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [evalRunning]);
 
   useEffect(() => {
     if (!evalRunning) return;
@@ -163,6 +207,7 @@ export default function DashboardPage() {
         const status: { running: boolean; last_error: string | null } = await res.json();
         if (!status.running) {
           setEvalRunning(false);
+          setActiveRunMeta(null);
           if (status.last_error) {
             setError(`Eval run failed: ${status.last_error}`);
           }
@@ -189,6 +234,8 @@ export default function DashboardPage() {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.detail || `HTTP ${res.status} starting benchmark`);
       }
+      setActiveRunMeta({ mode: preset.mode, model: preset.model });
+      setEvalElapsedSec(0);
       setEvalRunning(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start benchmark");
@@ -244,8 +291,8 @@ export default function DashboardPage() {
               model: {report?.model_name ?? "none"}
             </span>
             {report?.run_timestamp && (
-              <span className="font-mono text-slate-500">
-                run: {report.run_timestamp}
+              <span className="font-mono text-slate-400">
+                last run: {formatIst(report.run_timestamp)}
               </span>
             )}
           </div>
@@ -299,6 +346,28 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      {evalRunning && (
+        <div className="mb-6 flex flex-col gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-3.5 text-xs text-cyan-100 shadow-md sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
+            <div>
+              <span className="font-semibold text-cyan-200">
+                Evaluation in progress
+              </span>{" "}
+              <span className="font-mono text-cyan-300">
+                ({activeRunMeta?.mode ?? "live"} · {activeRunMeta?.model ?? "default"})
+              </span>
+              <p className="mt-0.5 text-[11px] text-cyan-200/80">
+                Resetting SQLite snapshot between each task and executing multi-turn tool rollouts. Dashboard will auto-refresh on completion.
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-md border border-cyan-400/30 bg-slate-950/60 px-2.5 py-1 font-mono text-xs text-cyan-300">
+            elapsed: {evalElapsedSec}s
+          </span>
+        </div>
+      )}
+
       {error && (
         <div className="mb-6 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
           {error}
@@ -349,7 +418,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="mt-1 font-mono text-[10px] text-slate-500">
                     {run.summary.avg_task_latency_ms?.toFixed(1)} ms avg ·{" "}
-                    {run.run_timestamp}
+                    {formatIst(run.run_timestamp)}
                   </div>
                 </button>
               );
