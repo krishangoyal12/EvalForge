@@ -30,20 +30,32 @@ DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "results" / "latest_run.json"
 class EnvironmentToolbox:
     """HTTP tool wrapper around the FastAPI B2B environment, recording step latencies."""
 
-    def __init__(self, base_url: str, session: requests.Session | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        session: requests.Session | None = None,
+        eval_token: str | None = None,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.session = session or requests.Session()
+        self.eval_token = eval_token
         self.steps: list[dict[str, Any]] = []
 
-    def reset_env(self) -> float:
+    def reset_env(self) -> tuple[float, str | None]:
+        headers = {"X-Eval-Token": self.eval_token} if self.eval_token else {}
         resp = self.session.post(
             f"{self.base_url}/env/reset",
-            headers={"X-EvalForge-Internal": "1"},
+            headers=headers,
             timeout=15,
         )
         resp.raise_for_status()
         data = resp.json()
-        return float(data["reset_ms"])
+        return float(data["reset_ms"]), data.get("episode_id")
+
+    def get_env_state(self) -> dict[str, Any]:
+        resp = self.session.get(f"{self.base_url}/env/state", timeout=15)
+        resp.raise_for_status()
+        return resp.json()
 
     def _call(
         self,
@@ -475,9 +487,11 @@ def run_benchmark(
     base_url: str = "http://127.0.0.1:8000",
     model_override: str | None = None,
     output_path: Path = DEFAULT_OUTPUT_PATH,
+    eval_token: str | None = None,
 ) -> dict[str, Any]:
     tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
     db_path = get_db_path()
+    base = base_url.rstrip("/")
 
     if mode == "live":
         provider, model_name = _resolve_live_provider(model_override)
@@ -485,40 +499,100 @@ def run_benchmark(
         provider, model_name = "mock", model_override or "deterministic-mock-agent-v1"
 
     session = requests.Session()
-    task_results: list[dict[str, Any]] = []
-
-    for task in tasks:
-        tools = EnvironmentToolbox(base_url=base_url, session=session)
-        reset_ms = tools.reset_env()
-
-        task_start = time.perf_counter()
-        if mode == "mock":
-            _run_mock_trajectory(task["id"], tools)
-        elif provider == "gemini":
-            _run_live_gemini(task["prompt"], tools, model_name)
-        else:
-            _run_live_groq(task["prompt"], tools, model_name)
-        task_latency_ms = round((time.perf_counter() - task_start) * 1000.0, 3)
-
-        verification = verify_task(task["id"], db_path=db_path)
-        task_results.append(
-            {
-                "task_id": task["id"],
-                "title": task["title"],
-                "difficulty": task["difficulty"],
-                "prompt": task["prompt"],
-                "passed": verification["passed"],
-                "reward": verification["reward"],
-                "reset_ms": round(reset_ms, 3),
-                "task_latency_ms": task_latency_ms,
-                "tool_calls": len(tools.steps),
-                "steps": tools.steps,
-                "verifier": {
-                    "checks": verification["checks"],
-                    "diff": verification["diff"],
-                },
-            }
+    owned_lock_token: str | None = None
+    if eval_token is None:
+        lock_resp = session.post(
+            f"{base}/eval/lock",
+            json={"mode": mode, "model": model_name},
+            timeout=15,
         )
+        lock_resp.raise_for_status()
+        owned_lock_token = lock_resp.json()["eval_token"]
+        eval_token = owned_lock_token
+
+    task_results: list[dict[str, Any]] = []
+    try:
+        for task in tasks:
+            task_record: dict[str, Any] | None = None
+            for attempt in (1, 2):
+                tools = EnvironmentToolbox(
+                    base_url=base,
+                    session=session,
+                    eval_token=eval_token,
+                )
+                reset_ms, expected_episode_id = tools.reset_env()
+
+                task_start = time.perf_counter()
+                if mode == "mock":
+                    _run_mock_trajectory(task["id"], tools)
+                elif provider == "gemini":
+                    _run_live_gemini(task["prompt"], tools, model_name)
+                else:
+                    _run_live_groq(task["prompt"], tools, model_name)
+                task_latency_ms = round((time.perf_counter() - task_start) * 1000.0, 3)
+
+                current_episode_id = tools.get_env_state().get("episode_id")
+                if expected_episode_id is not None and current_episode_id != expected_episode_id:
+                    if attempt == 1:
+                        continue
+                    task_record = {
+                        "task_id": task["id"],
+                        "title": task["title"],
+                        "difficulty": task["difficulty"],
+                        "prompt": task["prompt"],
+                        "passed": False,
+                        "reward": 0,
+                        "env_error": "episode_reset_mid_task",
+                        "episode_id": expected_episode_id,
+                        "reset_ms": round(reset_ms, 3),
+                        "task_latency_ms": task_latency_ms,
+                        "tool_calls": len(tools.steps),
+                        "steps": tools.steps,
+                        "verifier": {
+                            "checks": [],
+                            "diff": {
+                                "env_error": {
+                                    "expected": expected_episode_id,
+                                    "actual": current_episode_id,
+                                }
+                            },
+                        },
+                    }
+                    break
+
+                verification = verify_task(task["id"], db_path=db_path)
+                task_record = {
+                    "task_id": task["id"],
+                    "title": task["title"],
+                    "difficulty": task["difficulty"],
+                    "prompt": task["prompt"],
+                    "passed": verification["passed"],
+                    "reward": verification["reward"],
+                    "env_error": None,
+                    "episode_id": expected_episode_id,
+                    "reset_ms": round(reset_ms, 3),
+                    "task_latency_ms": task_latency_ms,
+                    "tool_calls": len(tools.steps),
+                    "steps": tools.steps,
+                    "verifier": {
+                        "checks": verification["checks"],
+                        "diff": verification["diff"],
+                    },
+                }
+                break
+
+            assert task_record is not None
+            task_results.append(task_record)
+    finally:
+        if owned_lock_token is not None:
+            try:
+                session.post(
+                    f"{base}/eval/unlock",
+                    headers={"X-Eval-Token": owned_lock_token},
+                    timeout=10,
+                )
+            except requests.RequestException:
+                pass
 
     total_tasks = len(task_results)
     passed_tasks = sum(1 for r in task_results if r["passed"])

@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
 import sys
+import uuid
 from pathlib import Path
 
 if __package__ is None or __package__ == "":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend.database import configure_connection, get_db_path, get_golden_db_path
+from backend.database import (
+    atomic_copy_db,
+    configure_connection,
+    ensure_env_meta,
+    get_db,
+    get_db_path,
+    get_golden_db_path,
+    remove_sidecars,
+)
 
 AGENTS_SEED: list[tuple[str, str, str, str, str, int]] = [
     ("a01", "Aarav Sharma", "aarav.sharma@evalforge.io", "Senior Support", "active", 3),
@@ -267,24 +275,16 @@ TICKETS_SEED: list[tuple[int, str, str, str, str, str, int, int | None, list[str
 
 
 def _remove_with_sidecars(db_path: Path) -> None:
-    for suffix in ("", "-wal", "-shm", "-journal"):
-        candidate = Path(f"{db_path}{suffix}")
-        if candidate.exists():
-            candidate.unlink()
+    if db_path.exists():
+        db_path.unlink()
+    remove_sidecars(db_path)
 
 
-def seed_databases(
-    golden_path: Path | None = None,
-    active_path: Path | None = None,
-) -> tuple[Path, Path]:
-    """Create deterministic golden.db and copy it to active.db."""
+def seed_golden_db(golden_path: Path | None = None) -> Path:
+    """Create deterministic golden.db without touching active.db."""
     golden = golden_path or get_golden_db_path()
-    active = active_path or get_db_path()
     golden.parent.mkdir(parents=True, exist_ok=True)
-    active.parent.mkdir(parents=True, exist_ok=True)
-
     _remove_with_sidecars(golden)
-    _remove_with_sidecars(active)
 
     conn = sqlite3.connect(str(golden), timeout=10.0)
     try:
@@ -322,6 +322,11 @@ def seed_databases(
                 details TEXT NOT NULL,
                 timestamp TEXT NOT NULL,
                 FOREIGN KEY (ticket_id) REFERENCES tickets(id)
+            );
+
+            CREATE TABLE env_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
             );
             """
         )
@@ -370,11 +375,53 @@ def seed_databases(
             """,
             ticket_rows,
         )
+        conn.execute(
+            "INSERT INTO env_meta (key, value) VALUES ('episode_id', ?)",
+            (str(uuid.uuid4()),),
+        )
         conn.commit()
     finally:
         conn.close()
 
-    shutil.copy2(golden, active)
+    return golden
+
+
+def ensure_databases(
+    golden_path: Path | None = None,
+    active_path: Path | None = None,
+) -> tuple[Path, Path]:
+    """Safe startup initializer: never overwrites an existing active.db."""
+    golden = golden_path or get_golden_db_path()
+    active = active_path or get_db_path()
+
+    if not golden.exists():
+        seed_golden_db(golden_path=golden)
+
+    if not active.exists():
+        atomic_copy_db(golden, active)
+    else:
+        # Ensure env_meta/episode_id exists on pre-existing active.db without altering tickets/logs
+        with get_db(active) as conn:
+            ensure_env_meta(conn)
+            row = conn.execute("SELECT value FROM env_meta WHERE key = 'episode_id'").fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO env_meta (key, value) VALUES ('episode_id', ?)",
+                    (str(uuid.uuid4()),),
+                )
+
+    return golden, active
+
+
+def seed_databases(
+    golden_path: Path | None = None,
+    active_path: Path | None = None,
+) -> tuple[Path, Path]:
+    """Create deterministic golden.db and overwrite active.db (explicit CLI re-seed)."""
+    golden = seed_golden_db(golden_path=golden_path)
+    active = active_path or get_db_path()
+    _remove_with_sidecars(active)
+    atomic_copy_db(golden, active)
     return golden, active
 
 

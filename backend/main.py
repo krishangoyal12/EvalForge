@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,11 +18,19 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.database import PROJECT_ROOT, get_db, get_db_path, get_golden_db_path
-from backend.seed import seed_databases
+from backend.database import (
+    PROJECT_ROOT,
+    atomic_copy_db,
+    get_db,
+    get_db_path,
+    get_episode_id,
+    get_golden_db_path,
+)
+from backend.seed import ensure_databases, seed_golden_db
 
 load_dotenv()
 
+DEFAULT_LOCK_TTL_SECONDS = 1800
 _reset_lock = threading.Lock()
 _eval_lock = threading.Lock()
 _eval_state: dict[str, Any] = {
@@ -31,6 +39,80 @@ _eval_state: dict[str, Any] = {
     "mode": None,
     "model": None,
 }
+
+
+def _eval_lock_path() -> Path:
+    return get_db_path().parent / ".eval_lock.json"
+
+
+def _read_active_lock() -> dict[str, Any] | None:
+    lock_path = _eval_lock_path()
+    if not lock_path.exists():
+        return None
+    try:
+        data = json.loads(lock_path.read_text(encoding="utf-8"))
+        acquired_at = float(data.get("acquired_at", 0.0))
+        ttl = float(data.get("ttl_seconds", DEFAULT_LOCK_TTL_SECONDS))
+        if (time.time() - acquired_at) > ttl:
+            lock_path.unlink(missing_ok=True)
+            return None
+        return data
+    except (ValueError, OSError, TypeError):
+        lock_path.unlink(missing_ok=True)
+        return None
+
+
+def _acquire_eval_lock(
+    mode: str,
+    model: str | None,
+    ttl_seconds: int = DEFAULT_LOCK_TTL_SECONDS,
+) -> dict[str, Any]:
+    with _eval_lock:
+        existing = _read_active_lock()
+        if existing is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="An evaluation run is already in progress.",
+            )
+        lock_path = _eval_lock_path()
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "eval_token": uuid.uuid4().hex,
+            "mode": mode,
+            "model": model,
+            "pid": os.getpid(),
+            "acquired_at": time.time(),
+            "ttl_seconds": ttl_seconds,
+        }
+        tmp_lock = lock_path.with_name(f".eval_lock.{uuid.uuid4().hex}.tmp")
+        tmp_lock.write_text(json.dumps(payload), encoding="utf-8")
+        os.replace(tmp_lock, lock_path)
+
+        _eval_state["running"] = True
+        _eval_state["last_error"] = None
+        _eval_state["mode"] = mode
+        _eval_state["model"] = model
+        return payload
+
+
+def _release_eval_lock(eval_token: str | None = None) -> bool:
+    with _eval_lock:
+        lock_path = _eval_lock_path()
+        released = False
+        if lock_path.exists():
+            try:
+                data = json.loads(lock_path.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                data = {}
+            if eval_token is None or data.get("eval_token") == eval_token:
+                lock_path.unlink(missing_ok=True)
+                released = True
+        else:
+            released = True
+
+        if released:
+            _eval_state["running"] = False
+        return released
 
 
 def _results_path() -> Path:
@@ -91,8 +173,7 @@ class EvalRunRequest(BaseModel):
 async def lifespan(_app: FastAPI):
     golden_path = get_golden_db_path()
     active_path = get_db_path()
-    if not golden_path.exists() or not active_path.exists():
-        seed_databases(golden_path=golden_path, active_path=active_path)
+    ensure_databases(golden_path=golden_path, active_path=active_path)
     yield
 
 
@@ -118,13 +199,40 @@ def root() -> dict[str, Any]:
         "status": "ok",
         "docs": "/docs",
         "health": "/health",
-        "endpoints": ["/agents", "/tickets", "/stats", "/results", "/runs", "/eval/run", "/env/reset"],
+        "endpoints": [
+            "/agents",
+            "/tickets",
+            "/stats",
+            "/results",
+            "/runs",
+            "/eval/run",
+            "/env/state",
+            "/env/reset",
+        ],
     }
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, Any]:
+    return {"status": "ok", "episode_id": get_episode_id()}
+
+
+@app.get("/env/state")
+def get_env_state() -> dict[str, Any]:
+    active_lock = _read_active_lock()
+    lock_info = None
+    if active_lock is not None:
+        lock_info = {
+            "mode": active_lock.get("mode"),
+            "model": active_lock.get("model"),
+            "acquired_at": active_lock.get("acquired_at"),
+            "ttl_seconds": active_lock.get("ttl_seconds"),
+        }
+    return {
+        "episode_id": get_episode_id(),
+        "locked": active_lock is not None,
+        "eval_lock": lock_info,
+    }
 
 
 @app.get("/agents")
@@ -383,7 +491,39 @@ def get_run(run_id: str) -> dict[str, Any]:
 
 @app.get("/eval/status")
 def get_eval_status() -> dict[str, Any]:
-    return dict(_eval_state)
+    active_lock = _read_active_lock()
+    if active_lock is not None:
+        return {
+            "running": True,
+            "last_error": _eval_state.get("last_error"),
+            "mode": active_lock.get("mode"),
+            "model": active_lock.get("model"),
+        }
+    return {
+        "running": False,
+        "last_error": _eval_state.get("last_error"),
+        "mode": _eval_state.get("mode"),
+        "model": _eval_state.get("model"),
+    }
+
+
+@app.post("/eval/lock")
+def acquire_cli_eval_lock(payload: EvalRunRequest) -> dict[str, Any]:
+    lock_data = _acquire_eval_lock(mode=payload.mode, model=payload.model)
+    return {
+        "status": "locked",
+        "eval_token": lock_data["eval_token"],
+        "ttl_seconds": lock_data["ttl_seconds"],
+    }
+
+
+@app.post("/eval/unlock")
+def release_cli_eval_lock(request: Request) -> dict[str, Any]:
+    token = request.headers.get("X-Eval-Token") or request.query_params.get("eval_token")
+    released = _release_eval_lock(eval_token=token)
+    if not released:
+        raise HTTPException(status_code=403, detail="Invalid eval_token for active lock.")
+    return {"status": "unlocked"}
 
 
 @app.post("/eval/run")
@@ -391,17 +531,8 @@ def start_eval_run(payload: EvalRunRequest, request: Request) -> dict[str, Any]:
     if payload.mode not in ("mock", "live"):
         raise HTTPException(status_code=400, detail="mode must be 'mock' or 'live'")
 
-    with _eval_lock:
-        if _eval_state["running"]:
-            raise HTTPException(
-                status_code=409,
-                detail="An evaluation run is already in progress.",
-            )
-        _eval_state["running"] = True
-        _eval_state["last_error"] = None
-        _eval_state["mode"] = payload.mode
-        _eval_state["model"] = payload.model
-
+    lock_data = _acquire_eval_lock(mode=payload.mode, model=payload.model)
+    eval_token = lock_data["eval_token"]
     base_url = str(request.base_url).rstrip("/")
 
     def _worker() -> None:
@@ -413,11 +544,12 @@ def start_eval_run(payload: EvalRunRequest, request: Request) -> dict[str, Any]:
                 base_url=base_url,
                 model_override=payload.model or None,
                 output_path=_results_path(),
+                eval_token=eval_token,
             )
         except Exception as exc:
             _eval_state["last_error"] = str(exc)
         finally:
-            _eval_state["running"] = False
+            _release_eval_lock(eval_token=eval_token)
 
     threading.Thread(target=_worker, daemon=True).start()
     return {"status": "started", "mode": payload.mode, "model": payload.model}
@@ -425,7 +557,9 @@ def start_eval_run(payload: EvalRunRequest, request: Request) -> dict[str, Any]:
 
 @app.post("/env/reset")
 def reset_environment(request: Request) -> dict[str, Any]:
-    if _eval_state["running"] and request.headers.get("X-EvalForge-Internal") != "1":
+    active_lock = _read_active_lock()
+    provided_token = request.headers.get("X-Eval-Token") or request.query_params.get("eval_token")
+    if active_lock is not None and provided_token != active_lock.get("eval_token"):
         raise HTTPException(
             status_code=409,
             detail="Cannot reset environment while an evaluation run is active.",
@@ -436,14 +570,14 @@ def reset_environment(request: Request) -> dict[str, Any]:
 
     with _reset_lock:
         if not golden_path.exists():
-            seed_databases(golden_path=golden_path, active_path=active_path)
+            seed_golden_db(golden_path=golden_path)
 
         start = time.perf_counter()
-        for suffix in ("-wal", "-shm", "-journal"):
-            sidecar = Path(f"{active_path}{suffix}")
-            if sidecar.exists():
-                sidecar.unlink()
-        shutil.copy2(golden_path, active_path)
+        new_episode_id = atomic_copy_db(golden_path, active_path)
         elapsed_ms = (time.perf_counter() - start) * 1000.0
 
-    return {"status": "reset", "reset_ms": round(elapsed_ms, 3)}
+    return {
+        "status": "reset",
+        "reset_ms": round(elapsed_ms, 3),
+        "episode_id": new_episode_id,
+    }
