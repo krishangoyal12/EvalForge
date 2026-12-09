@@ -208,11 +208,11 @@ export default function DashboardPage() {
         if (!status.running) {
           setEvalRunning(false);
           setActiveRunMeta(null);
+          await fetchResults();
+          await fetchRuns();
           if (status.last_error) {
             setError(`Eval run failed: ${status.last_error}`);
           }
-          await fetchResults();
-          await fetchRuns();
         }
       } catch {
         // Ignore transient poll errors
