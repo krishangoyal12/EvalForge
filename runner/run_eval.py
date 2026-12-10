@@ -303,17 +303,32 @@ def _run_mock_trajectory(task_id: str, tools: EnvironmentToolbox) -> None:
 
 
 def _dispatch_tool(tools: EnvironmentToolbox, name: str, args: dict[str, Any]) -> Any:
+    cleaned = {k: v for k, v in args.items() if v is not None}
     if name == "list_agents":
         return tools.list_agents()
     if name == "list_tickets":
-        return tools.list_tickets(**args)
+        return tools.list_tickets(**cleaned)
     if name == "get_ticket":
-        return tools.get_ticket(int(args["ticket_id"]))
+        return tools.get_ticket(int(cleaned["ticket_id"]))
     if name == "update_ticket":
-        return tools.update_ticket(**args)
+        return tools.update_ticket(**cleaned)
     if name == "escalate_ticket":
-        return tools.escalate_ticket(int(args["ticket_id"]))
+        return tools.escalate_ticket(int(cleaned["ticket_id"]))
     raise ValueError(f"Unknown tool: {name}")
+
+
+def _groq_tool_definitions() -> list[dict[str, Any]]:
+    """Return OpenAI/Groq tool schemas allowing null on optional parameters."""
+    groq_tools: list[dict[str, Any]] = []
+    for tool_def in TOOL_DEFINITIONS:
+        cloned = json.loads(json.dumps(tool_def))
+        params = cloned.get("parameters", {})
+        required = set(params.get("required", []))
+        for prop_name, prop_schema in params.get("properties", {}).items():
+            if prop_name not in required and isinstance(prop_schema.get("type"), str):
+                prop_schema["type"] = [prop_schema["type"], "null"]
+        groq_tools.append({"type": "function", "function": cloned})
+    return groq_tools
 
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -375,6 +390,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 SYSTEM_INSTRUCTION = (
     "You are an autonomous B2B support operations agent. "
     "Use the provided tools to inspect the environment and execute every requirement of the task accurately. "
+    "Omit any optional tool parameters you are not filtering or updating (do not pass null). "
     "Verify your changes before finishing."
 )
 
@@ -420,23 +436,51 @@ def _run_live_gemini(prompt: str, tools: EnvironmentToolbox, model: str) -> None
 
 
 def _run_live_groq(prompt: str, tools: EnvironmentToolbox, model: str) -> None:
-    from groq import Groq
+    import re
+    from groq import BadRequestError, Groq, RateLimitError
 
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
-    groq_tools = [{"type": "function", "function": t} for t in TOOL_DEFINITIONS]
+    groq_tools = _groq_tool_definitions()
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": SYSTEM_INSTRUCTION},
         {"role": "user", "content": prompt},
     ]
 
     for _ in range(15):
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            tools=groq_tools,
-            tool_choice="auto",
-            temperature=0.0,
-        )
+        response = None
+        for retry in range(3):
+            try:
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    tools=groq_tools,
+                    tool_choice="auto",
+                    temperature=0.0,
+                )
+                break
+            except BadRequestError as exc:
+                if retry == 2 or "tool_use_failed" not in str(exc):
+                    raise
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Your previous tool call failed schema validation: {exc}. "
+                            "Retry the tool call with valid JSON arguments and omit unused optional fields."
+                        ),
+                    }
+                )
+            except RateLimitError as exc:
+                msg_text = str(exc)
+                if "tokens per day" in msg_text.lower() or retry == 2:
+                    raise
+                match = re.search(r"try again in (\d+(?:\.\d+)?)s", msg_text)
+                wait_sec = float(match.group(1)) if match else 5.0
+                if wait_sec > 15.0:
+                    raise
+                time.sleep(wait_sec + 0.5)
+
+        assert response is not None
         msg = response.choices[0].message
         tool_calls = msg.tool_calls or []
         if not tool_calls:

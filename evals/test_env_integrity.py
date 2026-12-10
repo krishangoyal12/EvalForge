@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from backend.database import get_db
 from backend.main import app
 from backend.seed import seed_databases
-from runner.run_eval import run_benchmark
+from runner.run_eval import EnvironmentToolbox, _dispatch_tool, _groq_tool_definitions, run_benchmark
 
 
 @pytest.fixture()
@@ -148,3 +148,17 @@ def test_runner_flags_mid_task_episode_reset(
         assert task["env_error"] == "episode_reset_mid_task"
         assert task["reward"] == 0
         assert task["passed"] is False
+
+
+def test_groq_tool_definitions_allow_null_optional_params() -> None:
+    groq_tools = {t["function"]["name"]: t["function"]["parameters"] for t in _groq_tool_definitions()}
+    list_props = groq_tools["list_tickets"]["properties"]
+    assert list_props["tag"]["type"] == ["string", "null"]
+    assert list_props["status"]["type"] == ["string", "null"]
+    assert groq_tools["update_ticket"]["properties"]["ticket_id"]["type"] == "integer"
+    assert groq_tools["update_ticket"]["properties"]["tags"]["type"] == ["array", "null"]
+
+    with patch.object(EnvironmentToolbox, "list_tickets", return_value=[]) as mock_list:
+        tb = EnvironmentToolbox("http://127.0.0.1:8000")
+        _dispatch_tool(tb, "list_tickets", {"status": "open", "customer_tier": "enterprise", "tag": None})
+        mock_list.assert_called_once_with(status="open", customer_tier="enterprise")
