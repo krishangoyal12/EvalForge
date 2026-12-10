@@ -67,7 +67,8 @@ const RUN_PRESETS = [
   { label: "Live: openai/gpt-oss-120b", mode: "live", model: "openai/gpt-oss-120b" },
   { label: "Live: openai/gpt-oss-20b", mode: "live", model: "openai/gpt-oss-20b" },
   { label: "Live: qwen/qwen3.8-27b", mode: "live", model: "qwen/qwen3.8-27b" },
-  { label: "Live: gemini-3.5-flash-lite", mode: "live", model: "gemini-3.5-flash-lite" },
+  { label: "Live: gemini-flash-latest", mode: "live", model: "gemini-flash-latest" },
+  { label: "Live: gemini-flash-lite-latest", mode: "live", model: "gemini-flash-lite-latest" },
 ];
 
 const DIFFICULTY_STYLES: Record<string, string> = {

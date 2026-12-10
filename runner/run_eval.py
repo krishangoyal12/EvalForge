@@ -397,9 +397,12 @@ SYSTEM_INSTRUCTION = (
 
 def _run_live_gemini(prompt: str, tools: EnvironmentToolbox, model: str) -> None:
     from google import genai
-    from google.genai import types
+    from google.genai import errors, types
 
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options=types.HttpOptions(api_version="v1beta"),
+    )
     declarations = [
         types.FunctionDeclaration(
             name=t["name"],
@@ -416,7 +419,19 @@ def _run_live_gemini(prompt: str, tools: EnvironmentToolbox, model: str) -> None
     contents: list[Any] = [prompt]
 
     for _ in range(15):
-        response = client.models.generate_content(model=model, contents=contents, config=config)
+        response = None
+        for retry in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model, contents=contents, config=config
+                )
+                break
+            except errors.APIError as exc:
+                if retry == 2 or exc.code not in (429, 500, 503):
+                    raise
+                time.sleep(3.0 * (retry + 1))
+
+        assert response is not None
         function_calls = getattr(response, "function_calls", None) or []
         if not function_calls:
             break
@@ -522,10 +537,19 @@ def _run_live_groq(prompt: str, tools: EnvironmentToolbox, model: str) -> None:
 
 
 def _resolve_live_provider(model_override: str | None) -> tuple[str, str]:
+    if model_override:
+        if model_override.startswith("gemini"):
+            if not os.getenv("GEMINI_API_KEY"):
+                raise RuntimeError("GEMINI_API_KEY must be set to run Gemini models.")
+            return "gemini", model_override
+        if not os.getenv("GROQ_API_KEY"):
+            raise RuntimeError("GROQ_API_KEY must be set to run Groq models.")
+        return "groq", model_override
+
     if os.getenv("GEMINI_API_KEY"):
-        return "gemini", model_override or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        return "gemini", os.getenv("GEMINI_MODEL", "gemini-flash-latest")
     if os.getenv("GROQ_API_KEY"):
-        return "groq", model_override or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        return "groq", os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     raise RuntimeError("Live mode requires GEMINI_API_KEY or GROQ_API_KEY to be set.")
 
 
