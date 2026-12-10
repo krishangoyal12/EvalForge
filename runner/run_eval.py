@@ -459,14 +459,17 @@ def _run_live_groq(prompt: str, tools: EnvironmentToolbox, model: str) -> None:
                 )
                 break
             except BadRequestError as exc:
-                if retry == 2 or "tool_use_failed" not in str(exc):
+                err_str = str(exc)
+                if retry == 2 or (
+                    "tool_use_failed" not in err_str and "output_parse_failed" not in err_str
+                ):
                     raise
                 messages.append(
                     {
                         "role": "user",
                         "content": (
-                            f"Your previous tool call failed schema validation: {exc}. "
-                            "Retry the tool call with valid JSON arguments and omit unused optional fields."
+                            f"Your previous response failed validation ({err_str[:220]}). "
+                            "Continue using valid JSON tool calls (omitting null fields), or finish if all updates are complete."
                         ),
                     }
                 )
@@ -567,12 +570,19 @@ def run_benchmark(
                 reset_ms, expected_episode_id = tools.reset_env()
 
                 task_start = time.perf_counter()
-                if mode == "mock":
-                    _run_mock_trajectory(task["id"], tools)
-                elif provider == "gemini":
-                    _run_live_gemini(task["prompt"], tools, model_name)
-                else:
-                    _run_live_groq(task["prompt"], tools, model_name)
+                provider_error: str | None = None
+                try:
+                    if mode == "mock":
+                        _run_mock_trajectory(task["id"], tools)
+                    elif provider == "gemini":
+                        _run_live_gemini(task["prompt"], tools, model_name)
+                    else:
+                        _run_live_groq(task["prompt"], tools, model_name)
+                except Exception as exc:
+                    err_text = str(exc)
+                    if "rate_limit_exceeded" in err_text or "tokens per day" in err_text.lower():
+                        raise
+                    provider_error = err_text
                 task_latency_ms = round((time.perf_counter() - task_start) * 1000.0, 3)
 
                 current_episode_id = tools.get_env_state().get("episode_id")
@@ -610,9 +620,9 @@ def run_benchmark(
                     "title": task["title"],
                     "difficulty": task["difficulty"],
                     "prompt": task["prompt"],
-                    "passed": verification["passed"],
-                    "reward": verification["reward"],
-                    "env_error": None,
+                    "passed": False if provider_error else verification["passed"],
+                    "reward": 0 if provider_error else verification["reward"],
+                    "env_error": f"provider_error: {provider_error}" if provider_error else None,
                     "episode_id": expected_episode_id,
                     "reset_ms": round(reset_ms, 3),
                     "task_latency_ms": task_latency_ms,
@@ -620,7 +630,11 @@ def run_benchmark(
                     "steps": tools.steps,
                     "verifier": {
                         "checks": verification["checks"],
-                        "diff": verification["diff"],
+                        "diff": (
+                            {**verification["diff"], "provider_error": provider_error}
+                            if provider_error
+                            else verification["diff"]
+                        ),
                     },
                 }
                 break

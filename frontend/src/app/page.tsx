@@ -66,7 +66,7 @@ const RUN_PRESETS = [
   { label: "Mock (Deterministic)", mode: "mock", model: "deterministic-mock-agent-v1" },
   { label: "Live: openai/gpt-oss-120b", mode: "live", model: "openai/gpt-oss-120b" },
   { label: "Live: openai/gpt-oss-20b", mode: "live", model: "openai/gpt-oss-20b" },
-  { label: "Live: llama-3.1-8b-instant", mode: "live", model: "llama-3.1-8b-instant" },
+  { label: "Live: qwen/qwen3.8-27b", mode: "live", model: "qwen/qwen3.8-27b" },
   { label: "Live: gemini-3.5-flash-lite", mode: "live", model: "gemini-3.5-flash-lite" },
 ];
 

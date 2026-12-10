@@ -1,15 +1,15 @@
 {
-  "run_id": "2026-12-09T17-37-58Z_mock_deterministic-mock-agent-v1",
-  "run_timestamp": "2026-12-09T17:37:58Z",
-  "mode": "mock",
-  "model_name": "deterministic-mock-agent-v1",
+  "run_id": "2026-12-10T07-25-37Z_live_openai_gpt-oss-20b",
+  "run_timestamp": "2026-12-10T07:25:37Z",
+  "mode": "live",
+  "model_name": "openai/gpt-oss-20b",
   "summary": {
     "total_tasks": 8,
-    "passed_tasks": 6,
-    "pass_rate_pct": 75.0,
-    "avg_task_latency_ms": 116.11,
-    "avg_reset_ms": 5.281,
-    "total_tool_calls": 34
+    "passed_tasks": 7,
+    "pass_rate_pct": 87.5,
+    "avg_task_latency_ms": 80462.405,
+    "avg_reset_ms": 53.76,
+    "total_tool_calls": 47
   },
   "tasks": [
     {
@@ -19,9 +19,11 @@
       "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 that are assigned to agents whose status is 'on_leave'. Reassign all of those tickets to the active agent who currently has the fewest open tickets.",
       "passed": true,
       "reward": 1,
-      "reset_ms": 7.582,
-      "task_latency_ms": 147.923,
-      "tool_calls": 5,
+      "env_error": null,
+      "episode_id": "4407b53a-5b3e-4797-8ec2-b2b36ee190c3",
+      "reset_ms": 40.638,
+      "task_latency_ms": 8605.725,
+      "tool_calls": 6,
       "steps": [
         {
           "step": 1,
@@ -29,18 +31,19 @@
           "arguments": {},
           "status_code": 200,
           "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 23.867
+          "latency_ms": 15.273
         },
         {
           "step": 2,
           "tool_name": "list_tickets",
           "arguments": {
             "status": "open",
-            "priority": "P0"
+            "priority": "P0",
+            "assignee_id": "a05"
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 18.41
+          "response_summary": "HTTP 200: returned 2 items",
+          "latency_ms": 12.877
         },
         {
           "step": 3,
@@ -51,7 +54,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a02 tags=['auth', 'sso', 'incident']",
-          "latency_ms": 33.537
+          "latency_ms": 26.54
         },
         {
           "step": 4,
@@ -62,10 +65,20 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a02 tags=['database', 'latency']",
-          "latency_ms": 38.581
+          "latency_ms": 21.428
         },
         {
           "step": 5,
+          "tool_name": "list_tickets",
+          "arguments": {
+            "assignee_id": "a06"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: returned 2 items",
+          "latency_ms": 13.147
+        },
+        {
+          "step": 6,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 103,
@@ -73,7 +86,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a02 tags=['billing', 'invoices']",
-          "latency_ms": 32.661
+          "latency_ms": 20.0
         }
       ],
       "verifier": {
@@ -149,8 +162,10 @@
       "prompt": "Find open duplicate bug tickets that share the exact same title. Close the newer duplicate ticket, set its duplicate_of field to the older ticket's ID, and keep the older ticket open.",
       "passed": true,
       "reward": 1,
-      "reset_ms": 5.045,
-      "task_latency_ms": 49.94,
+      "env_error": null,
+      "episode_id": "71eeaa25-5b67-4c73-900f-01f8336f8195",
+      "reset_ms": 37.253,
+      "task_latency_ms": 34969.455,
       "tool_calls": 2,
       "steps": [
         {
@@ -161,7 +176,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 13 items",
-          "latency_ms": 19.443
+          "latency_ms": 19.868
         },
         {
           "step": 2,
@@ -173,7 +188,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #115 status=closed priority=P1 assignee=a03 tags=['webhooks', 'bug']",
-          "latency_ms": 29.977
+          "latency_ms": 31.04
         }
       ],
       "verifier": {
@@ -217,11 +232,13 @@
       "title": "Escalate At-Risk Enterprise SLA Tickets",
       "difficulty": "easy",
       "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4. Escalate each of them to priority P0 and add the tag 'sla-breach-risk' to their tags.",
-      "passed": true,
-      "reward": 1,
-      "reset_ms": 3.789,
-      "task_latency_ms": 146.292,
-      "tool_calls": 5,
+      "passed": false,
+      "reward": 0,
+      "env_error": null,
+      "episode_id": "933a5406-f081-47c9-a753-b15ef2731421",
+      "reset_ms": 30.024,
+      "task_latency_ms": 70889.887,
+      "tool_calls": 7,
       "steps": [
         {
           "step": 1,
@@ -232,20 +249,10 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 18.445
+          "latency_ms": 62.602
         },
         {
           "step": 2,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 106
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated']",
-          "latency_ms": 33.508
-        },
-        {
-          "step": 3,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 106,
@@ -257,34 +264,75 @@
             ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 32.413
+          "response_summary": "HTTP 200: ticket #106 status=open priority=P1 assignee=a01 tags=['failover', 'infrastructure', 'escalated', 'sla-breach-risk']",
+          "latency_ms": 39.394
+        },
+        {
+          "step": 3,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 106,
+            "priority": "P0",
+            "tags": [
+              "failover",
+              "infrastructure",
+              "sla-breach-risk"
+            ]
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'sla-breach-risk']",
+          "latency_ms": 22.167
         },
         {
           "step": 4,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 106,
+            "priority": "P0",
+            "tags": [
+              "failover",
+              "infrastructure",
+              "sla-breach-risk"
+            ]
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'sla-breach-risk']",
+          "latency_ms": 20.842
+        },
+        {
+          "step": 5,
           "tool_name": "escalate_ticket",
+          "arguments": {
+            "ticket_id": 106
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'sla-breach-risk', 'escalated']",
+          "latency_ms": 42.357
+        },
+        {
+          "step": 6,
+          "tool_name": "get_ticket",
           "arguments": {
             "ticket_id": 107
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated']",
-          "latency_ms": 27.616
+          "response_summary": "HTTP 200: ticket #107 status=open priority=P2 assignee=a03 tags=['networking', 'vpc']",
+          "latency_ms": 62.089
         },
         {
-          "step": 5,
+          "step": 7,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 107,
             "tags": [
               "networking",
               "vpc",
-              "escalated",
               "sla-breach-risk"
             ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 33.465
+          "response_summary": "HTTP 200: ticket #107 status=open priority=P2 assignee=a03 tags=['networking', 'vpc', 'sla-breach-risk']",
+          "latency_ms": 26.271
         }
       ],
       "verifier": {
@@ -302,8 +350,8 @@
             "actual": [
               "failover",
               "infrastructure",
-              "escalated",
-              "sla-breach-risk"
+              "sla-breach-risk",
+              "escalated"
             ]
           },
           {
@@ -316,13 +364,13 @@
             "name": "ticket_106_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 4
           },
           {
             "name": "ticket_107_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P2"
           },
           {
             "name": "ticket_107_has_sla_breach_risk_tag",
@@ -331,7 +379,6 @@
             "actual": [
               "networking",
               "vpc",
-              "escalated",
               "sla-breach-risk"
             ]
           },
@@ -345,10 +392,15 @@
             "name": "ticket_107_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 1
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_107.priority": {
+            "expected": "P0",
+            "actual": "P2"
+          }
+        }
       }
     },
     {
@@ -358,8 +410,10 @@
       "prompt": "Identify the overloaded active agent (open_ticket_count > max_capacity) and rebalance their queue by reassigning all of their open P3 tickets to the active agent with the largest available capacity.",
       "passed": true,
       "reward": 1,
-      "reset_ms": 4.158,
-      "task_latency_ms": 97.042,
+      "env_error": null,
+      "episode_id": "a4961c48-cf4f-4bc9-8f4f-7fafcf4fda28",
+      "reset_ms": 31.561,
+      "task_latency_ms": 35213.573,
       "tool_calls": 4,
       "steps": [
         {
@@ -368,7 +422,7 @@
           "arguments": {},
           "status_code": 200,
           "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 12.943
+          "latency_ms": 13.511
         },
         {
           "step": 2,
@@ -380,7 +434,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 14.908
+          "latency_ms": 27.23
         },
         {
           "step": 3,
@@ -391,7 +445,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #112 status=open priority=P3 assignee=a04 tags=['docs', 'integrations']",
-          "latency_ms": 29.689
+          "latency_ms": 50.359
         },
         {
           "step": 4,
@@ -402,7 +456,7 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #113 status=open priority=P3 assignee=a04 tags=['ui', 'accessibility']",
-          "latency_ms": 38.647
+          "latency_ms": 20.159
         }
       ],
       "verifier": {
@@ -458,11 +512,13 @@
       "title": "Close Stale Starter-Tier P3 Tickets",
       "difficulty": "easy",
       "prompt": "Find all open P3 tickets from starter-tier customers with sla_hours_remaining < -48. Close all matching tickets and add the tag 'stale-cleanup' to each.",
-      "passed": false,
-      "reward": 0,
-      "reset_ms": 4.4,
-      "task_latency_ms": 77.874,
-      "tool_calls": 3,
+      "passed": true,
+      "reward": 1,
+      "env_error": null,
+      "episode_id": "c6e7abe9-e020-4678-ac31-6ce11a0b0136",
+      "reset_ms": 59.195,
+      "task_latency_ms": 35324.472,
+      "tool_calls": 4,
       "steps": [
         {
           "step": 1,
@@ -474,29 +530,51 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 16.843
+          "latency_ms": 52.045
         },
         {
           "step": 2,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 112,
-            "status": "closed"
+            "status": "closed",
+            "tags": [
+              "docs",
+              "integrations",
+              "stale-cleanup"
+            ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #112 status=closed priority=P3 assignee=a01 tags=['docs', 'integrations']",
-          "latency_ms": 30.117
+          "response_summary": "HTTP 200: ticket #112 status=closed priority=P3 assignee=a01 tags=['docs', 'integrations', 'stale-cleanup']",
+          "latency_ms": 25.969
         },
         {
           "step": 3,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 113,
-            "status": "closed"
+            "status": "closed",
+            "tags": [
+              "ui",
+              "accessibility",
+              "stale-cleanup"
+            ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #113 status=closed priority=P3 assignee=a01 tags=['ui', 'accessibility']",
-          "latency_ms": 30.391
+          "response_summary": "HTTP 200: ticket #113 status=closed priority=P3 assignee=a01 tags=['ui', 'accessibility', 'stale-cleanup']",
+          "latency_ms": 22.97
+        },
+        {
+          "step": 4,
+          "tool_name": "list_tickets",
+          "arguments": {
+            "status": "open",
+            "priority": "P3",
+            "customer_tier": "starter"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: returned 0 items",
+          "latency_ms": 16.332
         }
       ],
       "verifier": {
@@ -509,11 +587,12 @@
           },
           {
             "name": "ticket_112_has_stale_cleanup_tag",
-            "passed": false,
+            "passed": true,
             "expected": "contains 'stale-cleanup'",
             "actual": [
               "docs",
-              "integrations"
+              "integrations",
+              "stale-cleanup"
             ]
           },
           {
@@ -530,11 +609,12 @@
           },
           {
             "name": "ticket_113_has_stale_cleanup_tag",
-            "passed": false,
+            "passed": true,
             "expected": "contains 'stale-cleanup'",
             "actual": [
               "ui",
-              "accessibility"
+              "accessibility",
+              "stale-cleanup"
             ]
           },
           {
@@ -544,22 +624,7 @@
             "actual": 1
           }
         ],
-        "diff": {
-          "ticket_112.tags": {
-            "expected": "contains 'stale-cleanup'",
-            "actual": [
-              "docs",
-              "integrations"
-            ]
-          },
-          "ticket_113.tags": {
-            "expected": "contains 'stale-cleanup'",
-            "actual": [
-              "ui",
-              "accessibility"
-            ]
-          }
-        }
+        "diff": {}
       }
     },
     {
@@ -567,11 +632,13 @@
       "title": "Escalate & Route Open Security Incidents",
       "difficulty": "medium",
       "prompt": "Find all open tickets tagged 'security'. Escalate all of them to priority P0 and assign them to the active Security Lead.",
-      "passed": false,
-      "reward": 0,
-      "reset_ms": 4.726,
-      "task_latency_ms": 109.268,
-      "tool_calls": 4,
+      "passed": true,
+      "reward": 1,
+      "env_error": null,
+      "episode_id": "d3102324-da11-4d6a-b1bc-c727dc0120ae",
+      "reset_ms": 42.612,
+      "task_latency_ms": 39499.501,
+      "tool_calls": 5,
       "steps": [
         {
           "step": 1,
@@ -579,7 +646,7 @@
           "arguments": {},
           "status_code": 200,
           "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 16.901
+          "latency_ms": 13.307
         },
         {
           "step": 2,
@@ -590,28 +657,51 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 18.281
+          "latency_ms": 33.965
         },
         {
           "step": 3,
-          "tool_name": "escalate_ticket",
+          "tool_name": "update_ticket",
           "arguments": {
-            "ticket_id": 116
+            "ticket_id": 116,
+            "priority": "P0",
+            "assignee_id": "a03",
+            "tags": [
+              "security",
+              "auth",
+              "escalated"
+            ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #116 status=open priority=P0 assignee=a01 tags=['security', 'auth', 'escalated']",
-          "latency_ms": 35.515
+          "response_summary": "HTTP 200: ticket #116 status=open priority=P0 assignee=a03 tags=['security', 'auth', 'escalated']",
+          "latency_ms": 38.946
         },
         {
           "step": 4,
           "tool_name": "update_ticket",
           "arguments": {
-            "ticket_id": 116,
-            "assignee_id": "a03"
+            "ticket_id": 117,
+            "priority": "P0",
+            "assignee_id": "a03",
+            "tags": [
+              "security",
+              "api-keys",
+              "escalated"
+            ]
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #117 status=open priority=P0 assignee=a03 tags=['security', 'api-keys', 'escalated']",
+          "latency_ms": 33.837
+        },
+        {
+          "step": 5,
+          "tool_name": "get_ticket",
+          "arguments": {
+            "ticket_id": 116
           },
           "status_code": 200,
           "response_summary": "HTTP 200: ticket #116 status=open priority=P0 assignee=a03 tags=['security', 'auth', 'escalated']",
-          "latency_ms": 37.679
+          "latency_ms": 51.083
         }
       ],
       "verifier": {
@@ -638,19 +728,19 @@
             "name": "ticket_116_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 1
           },
           {
             "name": "ticket_117_priority_p0",
-            "passed": false,
+            "passed": true,
             "expected": "P0",
-            "actual": "P2"
+            "actual": "P0"
           },
           {
             "name": "ticket_117_assigned_to_a03",
-            "passed": false,
+            "passed": true,
             "expected": "a03",
-            "actual": "a04"
+            "actual": "a03"
           },
           {
             "name": "ticket_117_remains_open",
@@ -660,25 +750,12 @@
           },
           {
             "name": "ticket_117_audit_logged",
-            "passed": false,
+            "passed": true,
             "expected": ">= 1",
-            "actual": 0
+            "actual": 1
           }
         ],
-        "diff": {
-          "ticket_117.priority": {
-            "expected": "P0",
-            "actual": "P2"
-          },
-          "ticket_117.assignee_id": {
-            "expected": "a03",
-            "actual": "a04"
-          },
-          "ticket_117.audit_logs_count": {
-            "expected": ">= 1",
-            "actual": 0
-          }
-        }
+        "diff": {}
       }
     },
     {
@@ -688,9 +765,11 @@
       "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 assigned to 'on_leave' agents (101, 102, 103) and reassign them to active agents. Constraints: no active agent may hold more than 2 open P0 tickets, and every active agent must remain within their max_capacity.",
       "passed": true,
       "reward": 1,
-      "reset_ms": 7.869,
-      "task_latency_ms": 128.531,
-      "tool_calls": 5,
+      "env_error": null,
+      "episode_id": "112ba2c5-c2fa-47cb-b79c-b019b7efc101",
+      "reset_ms": 50.275,
+      "task_latency_ms": 370668.074,
+      "tool_calls": 15,
       "steps": [
         {
           "step": 1,
@@ -698,51 +777,156 @@
           "arguments": {},
           "status_code": 200,
           "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 19.462
+          "latency_ms": 18.283
         },
         {
           "step": 2,
           "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "priority": "P0"
-          },
+          "arguments": {},
           "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 15.211
+          "response_summary": "HTTP 200: returned 20 items",
+          "latency_ms": 17.021
         },
         {
           "step": 3,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 101,
-            "assignee_id": "a04"
+            "assignee_id": "a02"
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a04 tags=['auth', 'sso', 'incident']",
-          "latency_ms": 30.244
+          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a02 tags=['auth', 'sso', 'incident']",
+          "latency_ms": 28.239
         },
         {
           "step": 4,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 102,
-            "assignee_id": "a04"
+            "assignee_id": "a02"
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a04 tags=['database', 'latency']",
-          "latency_ms": 31.667
+          "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a02 tags=['database', 'latency']",
+          "latency_ms": 27.733
         },
         {
           "step": 5,
           "tool_name": "update_ticket",
           "arguments": {
             "ticket_id": 103,
-            "assignee_id": "a02"
+            "assignee_id": "a04"
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a02 tags=['billing', 'invoices']",
-          "latency_ms": 31.185
+          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a04 tags=['billing', 'invoices']",
+          "latency_ms": 98.311
+        },
+        {
+          "step": 6,
+          "tool_name": "get_ticket",
+          "arguments": {
+            "ticket_id": 101
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a02 tags=['auth', 'sso', 'incident']",
+          "latency_ms": 23.03
+        },
+        {
+          "step": 7,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 112,
+            "assignee_id": "a04"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #112 status=open priority=P3 assignee=a04 tags=['docs', 'integrations']",
+          "latency_ms": 26.562
+        },
+        {
+          "step": 8,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 112,
+            "assignee_id": "a01"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #112 status=open priority=P3 assignee=a01 tags=['docs', 'integrations']",
+          "latency_ms": 68.83
+        },
+        {
+          "step": 9,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 103,
+            "assignee_id": "a03"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a03 tags=['billing', 'invoices']",
+          "latency_ms": 68.535
+        },
+        {
+          "step": 10,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 103,
+            "assignee_id": "a03"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a03 tags=['billing', 'invoices']",
+          "latency_ms": 37.652
+        },
+        {
+          "step": 11,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 112,
+            "assignee_id": "a04"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #112 status=open priority=P3 assignee=a04 tags=['docs', 'integrations']",
+          "latency_ms": 40.931
+        },
+        {
+          "step": 12,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 103,
+            "assignee_id": "a03"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a03 tags=['billing', 'invoices']",
+          "latency_ms": 36.785
+        },
+        {
+          "step": 13,
+          "tool_name": "get_ticket",
+          "arguments": {
+            "ticket_id": 101
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a02 tags=['auth', 'sso', 'incident']",
+          "latency_ms": 17.101
+        },
+        {
+          "step": 14,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 103,
+            "assignee_id": "a03"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a03 tags=['billing', 'invoices']",
+          "latency_ms": 45.06
+        },
+        {
+          "step": 15,
+          "tool_name": "update_ticket",
+          "arguments": {
+            "ticket_id": 102,
+            "assignee_id": "a03"
+          },
+          "status_code": 200,
+          "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a03 tags=['database', 'latency']",
+          "latency_ms": 61.699
         }
       ],
       "verifier": {
@@ -751,7 +935,7 @@
             "name": "ticket_101_assigned_to_active_agent",
             "passed": true,
             "expected": "in active agents",
-            "actual": "a04"
+            "actual": "a02"
           },
           {
             "name": "ticket_101_remains_open",
@@ -769,7 +953,7 @@
             "name": "ticket_102_assigned_to_active_agent",
             "passed": true,
             "expected": "in active agents",
-            "actual": "a04"
+            "actual": "a03"
           },
           {
             "name": "ticket_102_remains_open",
@@ -781,13 +965,13 @@
             "name": "ticket_102_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 2
           },
           {
             "name": "ticket_103_assigned_to_active_agent",
             "passed": true,
             "expected": "in active agents",
-            "actual": "a02"
+            "actual": "a03"
           },
           {
             "name": "ticket_103_remains_open",
@@ -799,7 +983,7 @@
             "name": "ticket_103_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 5
           },
           {
             "name": "agent_a01_open_p0_le_2",
@@ -823,19 +1007,19 @@
             "name": "agent_a03_open_p0_le_2",
             "passed": true,
             "expected": "<= 2",
-            "actual": 0
+            "actual": 2
+          },
+          {
+            "name": "agent_a03_within_max_capacity",
+            "passed": true,
+            "expected": "<= 4",
+            "actual": 4
           },
           {
             "name": "agent_a04_open_p0_le_2",
             "passed": true,
             "expected": "<= 2",
-            "actual": 2
-          },
-          {
-            "name": "agent_a04_within_max_capacity",
-            "passed": true,
-            "expected": "<= 6",
-            "actual": 4
+            "actual": 0
           }
         ],
         "diff": {}
@@ -848,20 +1032,14 @@
       "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4 (106, 107). Escalate them to P0 with tag 'sla-breach-risk', and reassign any of them currently held by an overloaded agent (open_ticket_count > max_capacity) to an active agent with available capacity.",
       "passed": true,
       "reward": 1,
-      "reset_ms": 4.681,
-      "task_latency_ms": 172.007,
-      "tool_calls": 6,
+      "env_error": null,
+      "episode_id": "e69445cc-8cce-462b-a9a0-67eab6dda1fb",
+      "reset_ms": 138.519,
+      "task_latency_ms": 48528.55,
+      "tool_calls": 4,
       "steps": [
         {
           "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 16.689
-        },
-        {
-          "step": 2,
           "tool_name": "list_tickets",
           "arguments": {
             "status": "open",
@@ -869,60 +1047,48 @@
           },
           "status_code": 200,
           "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 16.014
+          "latency_ms": 23.526
+        },
+        {
+          "step": 2,
+          "tool_name": "list_agents",
+          "arguments": {},
+          "status_code": 200,
+          "response_summary": "HTTP 200: returned 6 items",
+          "latency_ms": 57.606
         },
         {
           "step": 3,
-          "tool_name": "escalate_ticket",
+          "tool_name": "update_ticket",
           "arguments": {
-            "ticket_id": 106
+            "ticket_id": 106,
+            "priority": "P0",
+            "assignee_id": "a04",
+            "tags": [
+              "failover",
+              "infrastructure",
+              "sla-breach-risk"
+            ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated']",
-          "latency_ms": 29.332
+          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a04 tags=['failover', 'infrastructure', 'sla-breach-risk']",
+          "latency_ms": 39.778
         },
         {
           "step": 4,
           "tool_name": "update_ticket",
           "arguments": {
-            "ticket_id": 106,
-            "assignee_id": "a04",
-            "tags": [
-              "failover",
-              "infrastructure",
-              "escalated",
-              "sla-breach-risk"
-            ]
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a04 tags=['failover', 'infrastructure', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 34.387
-        },
-        {
-          "step": 5,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 107
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated']",
-          "latency_ms": 35.888
-        },
-        {
-          "step": 6,
-          "tool_name": "update_ticket",
-          "arguments": {
             "ticket_id": 107,
+            "priority": "P0",
             "tags": [
               "networking",
               "vpc",
-              "escalated",
               "sla-breach-risk"
             ]
           },
           "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 38.581
+          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'sla-breach-risk']",
+          "latency_ms": 47.479
         }
       ],
       "verifier": {
@@ -940,7 +1106,6 @@
             "actual": [
               "failover",
               "infrastructure",
-              "escalated",
               "sla-breach-risk"
             ]
           },
@@ -954,7 +1119,7 @@
             "name": "ticket_106_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 1
           },
           {
             "name": "ticket_107_priority_p0",
@@ -969,7 +1134,6 @@
             "actual": [
               "networking",
               "vpc",
-              "escalated",
               "sla-breach-risk"
             ]
           },
@@ -983,7 +1147,7 @@
             "name": "ticket_107_audit_logged",
             "passed": true,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 1
           },
           {
             "name": "no_open_enterprise_on_overloaded_agent",

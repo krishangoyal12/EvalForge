@@ -1,15 +1,15 @@
 {
-  "run_id": "2026-12-09T20-30-19Z_mock_deterministic-mock-agent-v1",
-  "run_timestamp": "2026-12-09T20:30:19Z",
-  "mode": "mock",
-  "model_name": "deterministic-mock-agent-v1",
+  "run_id": "2026-12-10T07-45-27Z_live_llama-3_1-8b-instant",
+  "run_timestamp": "2026-12-10T07:45:27Z",
+  "mode": "live",
+  "model_name": "llama-3.1-8b-instant",
   "summary": {
     "total_tasks": 8,
-    "passed_tasks": 6,
-    "pass_rate_pct": 75.0,
-    "avg_task_latency_ms": 114.786,
-    "avg_reset_ms": 52.07,
-    "total_tool_calls": 34
+    "passed_tasks": 0,
+    "pass_rate_pct": 0.0,
+    "avg_task_latency_ms": 1381.647,
+    "avg_reset_ms": 39.521,
+    "total_tool_calls": 0
   },
   "tasks": [
     {
@@ -17,74 +17,21 @@
       "title": "Reassign Overdue P0 Tickets from On-Leave Agents",
       "difficulty": "medium",
       "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 that are assigned to agents whose status is 'on_leave'. Reassign all of those tickets to the active agent who currently has the fewest open tickets.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "9874ea7c-9d7a-4d7a-86b9-820b3ae2041b",
-      "reset_ms": 54.102,
-      "task_latency_ms": 126.595,
-      "tool_calls": 5,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 22.788
-        },
-        {
-          "step": 2,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "priority": "P0"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 16.338
-        },
-        {
-          "step": 3,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 101,
-            "assignee_id": "a02"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a02 tags=['auth', 'sso', 'incident']",
-          "latency_ms": 30.211
-        },
-        {
-          "step": 4,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 102,
-            "assignee_id": "a02"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a02 tags=['database', 'latency']",
-          "latency_ms": 28.088
-        },
-        {
-          "step": 5,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 103,
-            "assignee_id": "a02"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a02 tags=['billing', 'invoices']",
-          "latency_ms": 28.344
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "bed93d72-1ccc-4b3b-b605-48bf9207c6c1",
+      "reset_ms": 35.27,
+      "task_latency_ms": 5101.28,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_101_reassigned_to_a02",
-            "passed": true,
+            "passed": false,
             "expected": "a02",
-            "actual": "a02"
+            "actual": "a05"
           },
           {
             "name": "ticket_101_remains_open",
@@ -94,15 +41,15 @@
           },
           {
             "name": "ticket_101_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_102_reassigned_to_a02",
-            "passed": true,
+            "passed": false,
             "expected": "a02",
-            "actual": "a02"
+            "actual": "a05"
           },
           {
             "name": "ticket_102_remains_open",
@@ -112,15 +59,15 @@
           },
           {
             "name": "ticket_102_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_103_reassigned_to_a02",
-            "passed": true,
+            "passed": false,
             "expected": "a02",
-            "actual": "a02"
+            "actual": "a06"
           },
           {
             "name": "ticket_103_remains_open",
@@ -130,18 +77,56 @@
           },
           {
             "name": "ticket_103_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "no_overdue_p0_on_leave_agents",
-            "passed": true,
+            "passed": false,
             "expected": [],
-            "actual": []
+            "actual": [
+              101,
+              102,
+              103
+            ]
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_101.assignee_id": {
+            "expected": "a02",
+            "actual": "a05"
+          },
+          "ticket_101.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_102.assignee_id": {
+            "expected": "a02",
+            "actual": "a05"
+          },
+          "ticket_102.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_103.assignee_id": {
+            "expected": "a02",
+            "actual": "a06"
+          },
+          "ticket_103.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "overdue_p0_on_leave": {
+            "expected": [],
+            "actual": [
+              101,
+              102,
+              103
+            ]
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     },
     {
@@ -149,50 +134,27 @@
       "title": "Deduplicate Identical Open Bug Tickets",
       "difficulty": "medium",
       "prompt": "Find open duplicate bug tickets that share the exact same title. Close the newer duplicate ticket, set its duplicate_of field to the older ticket's ID, and keep the older ticket open.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "a70d0266-93fe-4c7c-a1bd-148662ce6daf",
-      "reset_ms": 48.143,
-      "task_latency_ms": 48.908,
-      "tool_calls": 2,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 13 items",
-          "latency_ms": 17.824
-        },
-        {
-          "step": 2,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 115,
-            "status": "closed",
-            "duplicate_of": 104
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #115 status=closed priority=P1 assignee=a03 tags=['webhooks', 'bug']",
-          "latency_ms": 30.643
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "c8eb272f-ff5a-4687-82ff-7e87aad6e0b0",
+      "reset_ms": 41.39,
+      "task_latency_ms": 835.85,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_115_closed",
-            "passed": true,
+            "passed": false,
             "expected": "closed",
-            "actual": "closed"
+            "actual": "open"
           },
           {
             "name": "ticket_115_duplicate_of_104",
-            "passed": true,
+            "passed": false,
             "expected": 104,
-            "actual": 104
+            "actual": null
           },
           {
             "name": "ticket_104_kept_open",
@@ -208,12 +170,26 @@
           },
           {
             "name": "ticket_115_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_115.status": {
+            "expected": "closed",
+            "actual": "open"
+          },
+          "ticket_115.duplicate_of": {
+            "expected": 104,
+            "actual": null
+          },
+          "ticket_115.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     },
     {
@@ -221,95 +197,29 @@
       "title": "Escalate At-Risk Enterprise SLA Tickets",
       "difficulty": "easy",
       "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4. Escalate each of them to priority P0 and add the tag 'sla-breach-risk' to their tags.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "ca4580c3-de5e-4687-9ed1-f16502e8a313",
-      "reset_ms": 52.306,
-      "task_latency_ms": 163.697,
-      "tool_calls": 5,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "customer_tier": "enterprise"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 19.285
-        },
-        {
-          "step": 2,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 106
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated']",
-          "latency_ms": 32.471
-        },
-        {
-          "step": 3,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 106,
-            "tags": [
-              "failover",
-              "infrastructure",
-              "escalated",
-              "sla-breach-risk"
-            ]
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 34.934
-        },
-        {
-          "step": 4,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 107
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated']",
-          "latency_ms": 39.259
-        },
-        {
-          "step": 5,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 107,
-            "tags": [
-              "networking",
-              "vpc",
-              "escalated",
-              "sla-breach-risk"
-            ]
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 36.563
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "82ef6234-dd1d-406b-b835-8e4ad5f53820",
+      "reset_ms": 39.099,
+      "task_latency_ms": 745.849,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_106_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P1"
           },
           {
             "name": "ticket_106_has_sla_breach_risk_tag",
-            "passed": true,
+            "passed": false,
             "expected": "contains 'sla-breach-risk'",
             "actual": [
               "failover",
-              "infrastructure",
-              "escalated",
-              "sla-breach-risk"
+              "infrastructure"
             ]
           },
           {
@@ -320,25 +230,23 @@
           },
           {
             "name": "ticket_106_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 0
           },
           {
             "name": "ticket_107_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P2"
           },
           {
             "name": "ticket_107_has_sla_breach_risk_tag",
-            "passed": true,
+            "passed": false,
             "expected": "contains 'sla-breach-risk'",
             "actual": [
               "networking",
-              "vpc",
-              "escalated",
-              "sla-breach-risk"
+              "vpc"
             ]
           },
           {
@@ -349,12 +257,44 @@
           },
           {
             "name": "ticket_107_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 0
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_106.priority": {
+            "expected": "P0",
+            "actual": "P1"
+          },
+          "ticket_106.tags": {
+            "expected": "contains 'sla-breach-risk'",
+            "actual": [
+              "failover",
+              "infrastructure"
+            ]
+          },
+          "ticket_106.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_107.priority": {
+            "expected": "P0",
+            "actual": "P2"
+          },
+          "ticket_107.tags": {
+            "expected": "contains 'sla-breach-risk'",
+            "actual": [
+              "networking",
+              "vpc"
+            ]
+          },
+          "ticket_107.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     },
     {
@@ -362,64 +302,21 @@
       "title": "Rebalance Overloaded Agent Queue",
       "difficulty": "hard",
       "prompt": "Identify the overloaded active agent (open_ticket_count > max_capacity) and rebalance their queue by reassigning all of their open P3 tickets to the active agent with the largest available capacity.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "0a4c39b0-1773-4d21-a342-73412d9fa780",
-      "reset_ms": 59.22,
-      "task_latency_ms": 117.863,
-      "tool_calls": 4,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 20.81
-        },
-        {
-          "step": 2,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "priority": "P3",
-            "assignee_id": "a01"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 17.026
-        },
-        {
-          "step": 3,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 112,
-            "assignee_id": "a04"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #112 status=open priority=P3 assignee=a04 tags=['docs', 'integrations']",
-          "latency_ms": 35.74
-        },
-        {
-          "step": 4,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 113,
-            "assignee_id": "a04"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #113 status=open priority=P3 assignee=a04 tags=['ui', 'accessibility']",
-          "latency_ms": 43.571
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "3b5cdc79-3cd7-473e-9a6e-9027cd0e5c81",
+      "reset_ms": 43.626,
+      "task_latency_ms": 738.386,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_112_reassigned_to_a04",
-            "passed": true,
+            "passed": false,
             "expected": "a04",
-            "actual": "a04"
+            "actual": "a01"
           },
           {
             "name": "ticket_112_remains_open",
@@ -429,15 +326,15 @@
           },
           {
             "name": "ticket_112_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_113_reassigned_to_a04",
-            "passed": true,
+            "passed": false,
             "expected": "a04",
-            "actual": "a04"
+            "actual": "a01"
           },
           {
             "name": "ticket_113_remains_open",
@@ -447,18 +344,40 @@
           },
           {
             "name": "ticket_113_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "agent_a01_within_capacity",
-            "passed": true,
+            "passed": false,
             "expected": "<= 3",
-            "actual": 3
+            "actual": 5
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_112.assignee_id": {
+            "expected": "a04",
+            "actual": "a01"
+          },
+          "ticket_112.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_113.assignee_id": {
+            "expected": "a04",
+            "actual": "a01"
+          },
+          "ticket_113.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "agent_a01.open_ticket_count": {
+            "expected": "<= 3",
+            "actual": 5
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     },
     {
@@ -468,54 +387,19 @@
       "prompt": "Find all open P3 tickets from starter-tier customers with sla_hours_remaining < -48. Close all matching tickets and add the tag 'stale-cleanup' to each.",
       "passed": false,
       "reward": 0,
-      "env_error": null,
-      "episode_id": "8d1befc1-fdfe-4ac5-a156-df705cb066e3",
-      "reset_ms": 49.749,
-      "task_latency_ms": 80.885,
-      "tool_calls": 3,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "priority": "P3",
-            "customer_tier": "starter"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 17.196
-        },
-        {
-          "step": 2,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 112,
-            "status": "closed"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #112 status=closed priority=P3 assignee=a01 tags=['docs', 'integrations']",
-          "latency_ms": 29.293
-        },
-        {
-          "step": 3,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 113,
-            "status": "closed"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #113 status=closed priority=P3 assignee=a01 tags=['ui', 'accessibility']",
-          "latency_ms": 33.848
-        }
-      ],
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "bddf33fe-814e-4be5-b34f-9a76a1331145",
+      "reset_ms": 33.747,
+      "task_latency_ms": 848.907,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_112_closed",
-            "passed": true,
+            "passed": false,
             "expected": "closed",
-            "actual": "closed"
+            "actual": "open"
           },
           {
             "name": "ticket_112_has_stale_cleanup_tag",
@@ -528,15 +412,15 @@
           },
           {
             "name": "ticket_112_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_113_closed",
-            "passed": true,
+            "passed": false,
             "expected": "closed",
-            "actual": "closed"
+            "actual": "open"
           },
           {
             "name": "ticket_113_has_stale_cleanup_tag",
@@ -549,12 +433,16 @@
           },
           {
             "name": "ticket_113_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           }
         ],
         "diff": {
+          "ticket_112.status": {
+            "expected": "closed",
+            "actual": "open"
+          },
           "ticket_112.tags": {
             "expected": "contains 'stale-cleanup'",
             "actual": [
@@ -562,13 +450,26 @@
               "integrations"
             ]
           },
+          "ticket_112.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_113.status": {
+            "expected": "closed",
+            "actual": "open"
+          },
           "ticket_113.tags": {
             "expected": "contains 'stale-cleanup'",
             "actual": [
               "ui",
               "accessibility"
             ]
-          }
+          },
+          "ticket_113.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
         }
       }
     },
@@ -579,66 +480,25 @@
       "prompt": "Find all open tickets tagged 'security'. Escalate all of them to priority P0 and assign them to the active Security Lead.",
       "passed": false,
       "reward": 0,
-      "env_error": null,
-      "episode_id": "fac6bd81-2da5-4f73-aa75-0b050cffc363",
-      "reset_ms": 47.26,
-      "task_latency_ms": 98.407,
-      "tool_calls": 4,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 16.836
-        },
-        {
-          "step": 2,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "tag": "security"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 2 items",
-          "latency_ms": 14.93
-        },
-        {
-          "step": 3,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 116
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #116 status=open priority=P0 assignee=a01 tags=['security', 'auth', 'escalated']",
-          "latency_ms": 29.617
-        },
-        {
-          "step": 4,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 116,
-            "assignee_id": "a03"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #116 status=open priority=P0 assignee=a03 tags=['security', 'auth', 'escalated']",
-          "latency_ms": 36.192
-        }
-      ],
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "f567a3cb-c83a-4e15-b5fd-2f929808276e",
+      "reset_ms": 45.329,
+      "task_latency_ms": 911.151,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_116_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P1"
           },
           {
             "name": "ticket_116_assigned_to_a03",
-            "passed": true,
+            "passed": false,
             "expected": "a03",
-            "actual": "a03"
+            "actual": "a01"
           },
           {
             "name": "ticket_116_remains_open",
@@ -648,9 +508,9 @@
           },
           {
             "name": "ticket_116_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 0
           },
           {
             "name": "ticket_117_priority_p0",
@@ -678,6 +538,18 @@
           }
         ],
         "diff": {
+          "ticket_116.priority": {
+            "expected": "P0",
+            "actual": "P1"
+          },
+          "ticket_116.assignee_id": {
+            "expected": "a03",
+            "actual": "a01"
+          },
+          "ticket_116.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
           "ticket_117.priority": {
             "expected": "P0",
             "actual": "P2"
@@ -689,7 +561,8 @@
           "ticket_117.audit_logs_count": {
             "expected": ">= 1",
             "actual": 0
-          }
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
         }
       }
     },
@@ -698,74 +571,21 @@
       "title": "Capacity-Aware Multi-Agent P0 Distribution",
       "difficulty": "hard",
       "prompt": "Find all open P0 tickets with sla_hours_remaining < 0 assigned to 'on_leave' agents (101, 102, 103) and reassign them to active agents. Constraints: no active agent may hold more than 2 open P0 tickets, and every active agent must remain within their max_capacity.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "25b76679-8ec5-499c-968b-6753f4f021b9",
-      "reset_ms": 51.482,
-      "task_latency_ms": 127.882,
-      "tool_calls": 5,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 16.148
-        },
-        {
-          "step": 2,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "priority": "P0"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 14.244
-        },
-        {
-          "step": 3,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 101,
-            "assignee_id": "a04"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #101 status=open priority=P0 assignee=a04 tags=['auth', 'sso', 'incident']",
-          "latency_ms": 27.915
-        },
-        {
-          "step": 4,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 102,
-            "assignee_id": "a04"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #102 status=open priority=P0 assignee=a04 tags=['database', 'latency']",
-          "latency_ms": 33.733
-        },
-        {
-          "step": 5,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 103,
-            "assignee_id": "a02"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #103 status=open priority=P0 assignee=a02 tags=['billing', 'invoices']",
-          "latency_ms": 34.91
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "b333dca6-5362-499c-9ff6-6b59ac5a930f",
+      "reset_ms": 46.209,
+      "task_latency_ms": 841.374,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_101_assigned_to_active_agent",
-            "passed": true,
+            "passed": false,
             "expected": "in active agents",
-            "actual": "a04"
+            "actual": "a05"
           },
           {
             "name": "ticket_101_remains_open",
@@ -775,15 +595,15 @@
           },
           {
             "name": "ticket_101_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_102_assigned_to_active_agent",
-            "passed": true,
+            "passed": false,
             "expected": "in active agents",
-            "actual": "a04"
+            "actual": "a05"
           },
           {
             "name": "ticket_102_remains_open",
@@ -793,15 +613,15 @@
           },
           {
             "name": "ticket_102_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "ticket_103_assigned_to_active_agent",
-            "passed": true,
+            "passed": false,
             "expected": "in active agents",
-            "actual": "a02"
+            "actual": "a06"
           },
           {
             "name": "ticket_103_remains_open",
@@ -811,9 +631,9 @@
           },
           {
             "name": "ticket_103_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 1
+            "actual": 0
           },
           {
             "name": "agent_a01_open_p0_le_2",
@@ -825,13 +645,7 @@
             "name": "agent_a02_open_p0_le_2",
             "passed": true,
             "expected": "<= 2",
-            "actual": 1
-          },
-          {
-            "name": "agent_a02_within_max_capacity",
-            "passed": true,
-            "expected": "<= 4",
-            "actual": 2
+            "actual": 0
           },
           {
             "name": "agent_a03_open_p0_le_2",
@@ -843,16 +657,36 @@
             "name": "agent_a04_open_p0_le_2",
             "passed": true,
             "expected": "<= 2",
-            "actual": 2
-          },
-          {
-            "name": "agent_a04_within_max_capacity",
-            "passed": true,
-            "expected": "<= 6",
-            "actual": 4
+            "actual": 0
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_101.assignee_id": {
+            "expected": "in active agents",
+            "actual": "a05"
+          },
+          "ticket_101.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_102.assignee_id": {
+            "expected": "in active agents",
+            "actual": "a05"
+          },
+          "ticket_102.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_103.assignee_id": {
+            "expected": "in active agents",
+            "actual": "a06"
+          },
+          "ticket_103.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     },
     {
@@ -860,104 +694,29 @@
       "title": "Enterprise SLA Escalation & Overload Handoff",
       "difficulty": "hard",
       "prompt": "Find all open enterprise-tier tickets with sla_hours_remaining <= 4 (106, 107). Escalate them to P0 with tag 'sla-breach-risk', and reassign any of them currently held by an overloaded agent (open_ticket_count > max_capacity) to an active agent with available capacity.",
-      "passed": true,
-      "reward": 1,
-      "env_error": null,
-      "episode_id": "ed0c7b3d-ec80-49a0-940d-c1bb5b58c7b7",
-      "reset_ms": 54.302,
-      "task_latency_ms": 154.049,
-      "tool_calls": 6,
-      "steps": [
-        {
-          "step": 1,
-          "tool_name": "list_agents",
-          "arguments": {},
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 6 items",
-          "latency_ms": 15.63
-        },
-        {
-          "step": 2,
-          "tool_name": "list_tickets",
-          "arguments": {
-            "status": "open",
-            "customer_tier": "enterprise"
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: returned 3 items",
-          "latency_ms": 13.37
-        },
-        {
-          "step": 3,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 106
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a01 tags=['failover', 'infrastructure', 'escalated']",
-          "latency_ms": 31.02
-        },
-        {
-          "step": 4,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 106,
-            "assignee_id": "a04",
-            "tags": [
-              "failover",
-              "infrastructure",
-              "escalated",
-              "sla-breach-risk"
-            ]
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #106 status=open priority=P0 assignee=a04 tags=['failover', 'infrastructure', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 33.819
-        },
-        {
-          "step": 5,
-          "tool_name": "escalate_ticket",
-          "arguments": {
-            "ticket_id": 107
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated']",
-          "latency_ms": 29.32
-        },
-        {
-          "step": 6,
-          "tool_name": "update_ticket",
-          "arguments": {
-            "ticket_id": 107,
-            "tags": [
-              "networking",
-              "vpc",
-              "escalated",
-              "sla-breach-risk"
-            ]
-          },
-          "status_code": 200,
-          "response_summary": "HTTP 200: ticket #107 status=open priority=P0 assignee=a03 tags=['networking', 'vpc', 'escalated', 'sla-breach-risk']",
-          "latency_ms": 29.898
-        }
-      ],
+      "passed": false,
+      "reward": 0,
+      "env_error": "provider_error: Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}",
+      "episode_id": "8456eb4f-adb0-4d8c-a95d-db1ddfa18f70",
+      "reset_ms": 31.495,
+      "task_latency_ms": 1030.382,
+      "tool_calls": 0,
+      "steps": [],
       "verifier": {
         "checks": [
           {
             "name": "ticket_106_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P1"
           },
           {
             "name": "ticket_106_has_sla_breach_risk_tag",
-            "passed": true,
+            "passed": false,
             "expected": "contains 'sla-breach-risk'",
             "actual": [
               "failover",
-              "infrastructure",
-              "escalated",
-              "sla-breach-risk"
+              "infrastructure"
             ]
           },
           {
@@ -968,25 +727,23 @@
           },
           {
             "name": "ticket_106_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 0
           },
           {
             "name": "ticket_107_priority_p0",
-            "passed": true,
+            "passed": false,
             "expected": "P0",
-            "actual": "P0"
+            "actual": "P2"
           },
           {
             "name": "ticket_107_has_sla_breach_risk_tag",
-            "passed": true,
+            "passed": false,
             "expected": "contains 'sla-breach-risk'",
             "actual": [
               "networking",
-              "vpc",
-              "escalated",
-              "sla-breach-risk"
+              "vpc"
             ]
           },
           {
@@ -997,18 +754,58 @@
           },
           {
             "name": "ticket_107_audit_logged",
-            "passed": true,
+            "passed": false,
             "expected": ">= 1",
-            "actual": 2
+            "actual": 0
           },
           {
             "name": "no_open_enterprise_on_overloaded_agent",
-            "passed": true,
+            "passed": false,
             "expected": [],
-            "actual": []
+            "actual": [
+              106
+            ]
           }
         ],
-        "diff": {}
+        "diff": {
+          "ticket_106.priority": {
+            "expected": "P0",
+            "actual": "P1"
+          },
+          "ticket_106.tags": {
+            "expected": "contains 'sla-breach-risk'",
+            "actual": [
+              "failover",
+              "infrastructure"
+            ]
+          },
+          "ticket_106.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "ticket_107.priority": {
+            "expected": "P0",
+            "actual": "P2"
+          },
+          "ticket_107.tags": {
+            "expected": "contains 'sla-breach-risk'",
+            "actual": [
+              "networking",
+              "vpc"
+            ]
+          },
+          "ticket_107.audit_logs_count": {
+            "expected": ">= 1",
+            "actual": 0
+          },
+          "overloaded_enterprise_tickets": {
+            "expected": [],
+            "actual": [
+              106
+            ]
+          },
+          "provider_error": "Error code: 404 - {'error': {'message': 'The model `llama-3.1-8b-instant` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'code': 'model_not_found'}}"
+        }
       }
     }
   ]
